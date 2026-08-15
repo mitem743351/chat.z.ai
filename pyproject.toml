@@ -1,0 +1,15 @@
+[project]
+name = "zai-discord-bridge"
+version = "0.1.0"
+description = "OpenAI-compatible local bridge to a Z.ai Agent through Discord"
+requires-python = ">=3.11"
+dependencies = ["fastapi>=0.110", "uvicorn[standard]>=0.29", "pydantic>=2.0", "discord.py>=2.3"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-asyncio>=0.23", "httpx>=0.27"]
+
+[project.scripts]
+zai-discord-bridge = "bridge.main:main"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
