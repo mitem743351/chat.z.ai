@@ -15,13 +15,15 @@ class DiscordClient:
         @self.client.event
         async def on_ready():
             self.bot_user_id=str(self.client.user.id); self._ready=True; log.info('discord connected', extra={'guild_id':guild_id,'channel_id':channel_id})
-        @self.client.event
-        async def on_message(message):
-            if message.author.id == self.client.user.id: return
-            if message.channel.id != self.channel_id: return
+        async def emit(message, event_type):
+            if message.author.id == self.client.user.id or message.channel.id != self.channel_id: return
             ref=getattr(getattr(message,'reference',None),'message_id',None)
-            item=DiscordMessage(str(message.id),str(message.channel.id),str(message.author.id),message.content,message.created_at.timestamp(),str(ref) if ref else None,str(getattr(message.channel,'id',None)),getattr(message.author,'bot',False))
+            item=DiscordMessage(str(message.id),str(message.channel.id),str(message.author.id),message.content,message.created_at.timestamp(),str(ref) if ref else None,str(getattr(message.channel,'id',None)),getattr(message.author,'bot',False),str(message.author),str(getattr(message.guild,'id',None)) if message.guild else None,getattr(message,'edited_at',None).timestamp() if getattr(message,'edited_at',None) else None,len(message.attachments),len(message.embeds),event_type)
             for callback in self._callbacks: await callback(item)
+        @self.client.event
+        async def on_message(message): await emit(message, 'message_create')
+        @self.client.event
+        async def on_message_edit(before, after): await emit(after, 'message_edit')
     def subscribe(self, callback): self._callbacks.append(callback)
     async def send(self, channel_id, content):
         channel=self.client.get_channel(channel_id)

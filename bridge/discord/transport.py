@@ -1,17 +1,11 @@
 from dataclasses import dataclass
 from typing import Protocol, Awaitable, Callable
-
 @dataclass(frozen=True)
 class DiscordMessage:
-    id: str
-    channel_id: str
-    author_id: str
-    content: str
-    timestamp: float
-    reference_id: str | None = None
-    thread_id: str | None = None
-    is_bot: bool = True
-
+    id: str; channel_id: str; author_id: str; content: str; timestamp: float
+    reference_id: str | None = None; thread_id: str | None = None; is_bot: bool = True
+    author_name: str = ''; guild_id: str | None = None; edited_timestamp: float | None = None
+    attachments: int = 0; embeds: int = 0; event_type: str = 'message_create'
 class DiscordTransport(Protocol):
     bot_user_id: str
     async def send(self, channel_id: int, content: str) -> DiscordMessage: ...

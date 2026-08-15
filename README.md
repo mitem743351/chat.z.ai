@@ -61,3 +61,50 @@ python -m bridge.diagnose
 This prints only Discord metadata and content length (not message text or credentials). It is intended for one controlled Agent interaction. The matcher accepts only an Agent message in the configured channel that replies to the exact outbound message or contains that request's marker. Ambiguous messages remain pending and time out. Multiple-message/final-answer semantics are not yet supported; the current implementation treats one correlated Discord message as the final answer.
 
 **Live status:** no real Discord/Z.ai Agent credentials or configured server were available in this development environment, so the Agent's actual reply/thread/edit/marker behavior remains unverified. Do not treat marker preservation or reply references as verified until the diagnostic and one real `/v1/chat/completions` request are performed. Before increasing concurrency, establish conversation isolation (separate threads/contexts) and test interleaved replies.
+
+## Manual Z.ai Agent Protocol Test
+
+This workflow is for protocol discovery only. It does not claim the candidate correlation rules are verified.
+
+### Procedure
+
+1. Create and activate the virtual environment, install the project, and fill `.env` with the real Discord values, including `ZAI_AGENT_USER_ID`. Never commit `.env`.
+2. Ensure the bot has View Channels, Send Messages, Read Message History, Embed Links, and Attach Files, and that Message Content Intent is enabled.
+3. Start the diagnostic listener:
+
+   ```bash
+   set -a; source .env; set +a
+   python -m bridge.diagnose
+   ```
+
+   It sends exactly one controlled message: `Reply with exactly: BRIDGE_TEST_OK`, then prints safe metadata for every relevant event. It prints content length and marker detection, not complete content. Allow it to wait, then press Ctrl-C.
+4. Record the outbound message ID and every Agent event. In particular record Agent author ID, response ID, guild/channel/thread IDs, reference ID, whether edits occur, whether there are multiple messages, embeds/attachments, and whether `[[bridge:diagnostic]]` survives.
+5. Run the same semantic test through the local API:
+
+   ```bash
+   curl http://127.0.0.1:8000/v1/chat/completions \
+     -H "Authorization: Bearer $LOCAL_API_KEY" -H 'Content-Type: application/json' \
+     -d '{"model":"zai-agent","messages":[{"role":"user","content":"Reply with exactly: BRIDGE_TEST_OK"}]}'
+   ```
+
+   The expected semantic response is `BRIDGE_TEST_OK` if the Agent answers exactly as requested. This step is not performed by the development environment.
+
+### Manual-test worksheet
+
+```text
+Outbound message ID:
+Agent user ID:
+Agent response message ID:
+Guild ID:
+Channel ID:
+Thread ID:
+Response references outbound message? YES/NO
+Request marker preserved? YES/NO
+Response edited after creation? YES/NO
+Multiple messages generated? YES/NO
+Embeds involved? YES/NO
+Attachments involved? YES/NO
+Other relevant behavior:
+```
+
+Return the filled worksheet and copied `=== DISCORD EVENT ===` plus `Correlation analysis` blocks for the next implementation iteration. These fields determine whether reply references, markers, edits, or another Agent-specific rule can safely be used. The current mechanisms are candidate mechanisms, not verified Z.ai behavior. Multi-message final-answer handling is not implemented.
