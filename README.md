@@ -45,3 +45,19 @@ Supported request fields are `model`, `messages`, `temperature`, and `max_tokens
 Each outbound message includes an opaque `[[bridge:<request-id>]]` marker. A response is accepted only when it is in the configured channel and either (1) Discord's reply reference points to the exact outbound message, or (2) the marker is present. Unrelated messages are ignored; arrival order is never used. This is intentionally conservative: if the Agent neither replies to the bot message nor echoes the marker, requests time out rather than being silently mixed. The manual end-to-end test is to configure a real Z.ai Agent Discord connection, run the bridge, and verify it replies to the bot message (and permissions/intents work). Live Discord was not available in this environment.
 
 Next work: thread-per-conversation/context store, stronger Agent-specific response parsing, persistent storage, streaming, health endpoint, and integration tests against a controlled Discord fixture.
+
+## Transport hardening (milestone 2)
+
+**Verified locally:** pending requests are registered before `send()` and the matcher rejects wrong authors, channels, references, and markers. A marker response arriving during `send()` is covered by a regression test. The default `MAX_CONCURRENT_REQUESTS` is now `1`, because shared Agent context has not been proven isolated.
+
+**Required:** `ZAI_AGENT_USER_ID` is the numeric Discord user ID of the configured Z.ai Agent. It is checked exactly; generic bot messages are never accepted. Obtain it from a controlled Discord message event (enable Developer Mode and copy the Agent user ID, or run the diagnostic below). `DISCORD_CHANNEL_ID` remains a strict context boundary.
+
+Run the controlled diagnostic with the bridge environment loaded:
+
+```bash
+python -m bridge.diagnose
+```
+
+This prints only Discord metadata and content length (not message text or credentials). It is intended for one controlled Agent interaction. The matcher accepts only an Agent message in the configured channel that replies to the exact outbound message or contains that request's marker. Ambiguous messages remain pending and time out. Multiple-message/final-answer semantics are not yet supported; the current implementation treats one correlated Discord message as the final answer.
+
+**Live status:** no real Discord/Z.ai Agent credentials or configured server were available in this development environment, so the Agent's actual reply/thread/edit/marker behavior remains unverified. Do not treat marker preservation or reply references as verified until the diagnostic and one real `/v1/chat/completions` request are performed. Before increasing concurrency, establish conversation isolation (separate threads/contexts) and test interleaved replies.
